@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
 
   <title>Mobile Barcode Scanner</title>
 
+  <!-- ZXING -->
   <script src="https://unpkg.com/@zxing/library@latest"></script>
 
   <style>
@@ -23,7 +29,13 @@
     }
 
     h1 {
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+
+    p {
+      color: #aaa;
+      margin-bottom: 20px;
     }
 
     #scanner-container {
@@ -31,58 +43,82 @@
       width: 100%;
       max-width: 500px;
       margin: auto;
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       border: 2px solid #333;
+      background: black;
     }
 
     video {
       width: 100%;
       height: auto;
+      display: block;
       background: black;
     }
 
     .scan-box {
       position: absolute;
-      border: 3px solid #00ff88;
-      width: 70%;
+      width: 72%;
       height: 140px;
+
       top: 50%;
       left: 50%;
+
       transform: translate(-50%, -50%);
-      border-radius: 12px;
-      box-shadow: 0 0 20px #00ff88;
+
+      border: 3px solid #00ff99;
+      border-radius: 16px;
+
+      box-shadow:
+        0 0 20px #00ff99,
+        inset 0 0 20px #00ff99;
     }
 
-    .result {
+    .result-box {
       margin-top: 20px;
-      padding: 16px;
-      background: #1d1d1d;
-      border-radius: 12px;
-      font-size: 24px;
-      word-break: break-all;
+      padding: 18px;
+      border-radius: 16px;
+      background: #1c1c1c;
+      border: 1px solid #333;
     }
 
     .label {
       font-size: 14px;
-      color: #aaa;
-      margin-bottom: 8px;
+      color: #999;
+      margin-bottom: 10px;
+    }
+
+    #result {
+      font-size: 28px;
+      font-weight: bold;
+      word-break: break-word;
+      color: #00ff99;
     }
 
     button {
       margin-top: 20px;
-      padding: 14px 20px;
+      padding: 14px 24px;
+
       border: none;
-      border-radius: 12px;
-      background: #00ff88;
+      border-radius: 14px;
+
+      background: #00ff99;
       color: black;
+
       font-size: 16px;
       font-weight: bold;
+
       cursor: pointer;
     }
 
     button:hover {
       opacity: 0.9;
+    }
+
+    .status {
+      margin-top: 15px;
+      color: #aaa;
+      font-size: 14px;
     }
   </style>
 </head>
@@ -91,69 +127,178 @@
 
   <h1>Barcode Scanner</h1>
 
+  <p>
+    รองรับ Barcode และ QR Code
+  </p>
+
   <div id="scanner-container">
-    <video id="video" muted playsinline></video>
+
+    <video
+      id="video"
+      autoplay
+      muted
+      playsinline
+    ></video>
+
     <div class="scan-box"></div>
+
   </div>
 
   <button onclick="startScanner()">
     เริ่มสแกน
   </button>
 
-  <div class="result">
-    <div class="label">Barcode Result</div>
-    <div id="result">ยังไม่มีข้อมูล</div>
+  <div class="result-box">
+
+    <div class="label">
+      ผลลัพธ์ Barcode
+    </div>
+
+    <div id="result">
+      ยังไม่มีข้อมูล
+    </div>
+
+  </div>
+
+  <div class="status" id="status">
+    สถานะ: ยังไม่ได้เริ่ม
   </div>
 
   <script>
-async function startScanner() {
 
-  try {
+    let codeReader;
+    let lastResult = '';
 
-    codeReader = new ZXing.BrowserMultiFormatReader();
+    async function startScanner() {
 
-    const devices =
-      await ZXing.BrowserMultiFormatReader.listVideoInputDevices();
+      try {
 
-    const backCamera =
-      devices.find(device =>
-        device.label.toLowerCase().includes('back')
-      );
+        document.getElementById('status').innerText =
+          'สถานะ: กำลังเปิดกล้อง...';
 
-    const deviceId =
-      backCamera?.deviceId || devices[0].deviceId;
+        codeReader =
+          new ZXing.BrowserMultiFormatReader();
 
-    await codeReader.decodeFromVideoDevice(
-      deviceId,
-      'video',
-      (result, err) => {
+        const devices =
+          await ZXing.BrowserMultiFormatReader
+            .listVideoInputDevices();
 
-        if (result) {
+        if (!devices.length) {
 
-          const text = result.text;
+          alert('ไม่พบกล้อง');
 
-          if (text !== lastResult) {
-
-            lastResult = text;
-
-            document.getElementById('result').innerText = text;
-
-            navigator.vibrate?.(100);
-
-            console.log(text);
-          }
+          return;
         }
+
+        console.log('Devices:', devices);
+
+        // เลือกกล้องหลัง
+        const backCamera =
+          devices.find(device =>
+            device.label.toLowerCase().includes('back')
+          );
+
+        const deviceId =
+          backCamera?.deviceId || devices[0].deviceId;
+
+        await codeReader.decodeFromVideoDevice(
+          deviceId,
+          'video',
+          (result, err) => {
+
+            if (result) {
+
+              const text = result.text;
+
+              // กันยิงซ้ำ
+              if (text !== lastResult) {
+
+                lastResult = text;
+
+                document.getElementById('result')
+                  .innerText = text;
+
+                document.getElementById('status')
+                  .innerText = 'สถานะ: สแกนสำเร็จ';
+
+                // สั่น
+                navigator.vibrate?.(100);
+
+                // เสียงติ๊ด
+                playBeep();
+
+                console.log('Barcode:', text);
+
+                // cooldown
+                setTimeout(() => {
+                  lastResult = '';
+                }, 1500);
+              }
+            }
+
+            if (err && !(err instanceof ZXing.NotFoundException)) {
+
+              console.error(err);
+
+              document.getElementById('status')
+                .innerText = 'สถานะ: เกิดข้อผิดพลาด';
+            }
+          }
+        );
+
+        document.getElementById('status')
+          .innerText = 'สถานะ: พร้อมสแกน';
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          'เปิดกล้องไม่ได้\n\n' +
+          'กรุณาเปิดผ่าน HTTPS หรือ localhost'
+        );
+
+        document.getElementById('status')
+          .innerText = 'สถานะ: เปิดกล้องไม่ได้';
       }
-    );
+    }
 
-  } catch (error) {
+    // เสียงติ๊ด
+    function playBeep() {
 
-    alert('เปิดกล้องไม่ได้: ' + error);
+      const context =
+        new (window.AudioContext ||
+          window.webkitAudioContext)();
 
-    console.error(error);
-  }
-}
+      const oscillator =
+        context.createOscillator();
+
+      const gainNode =
+        context.createGain();
+
+      oscillator.type = 'sine';
+
+      oscillator.frequency.value = 1000;
+
+      oscillator.connect(gainNode);
+
+      gainNode.connect(context.destination);
+
+      oscillator.start();
+
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.00001,
+        context.currentTime + 0.15
+      );
+    }
+
+    // ปิดกล้องตอนออก
+    window.addEventListener('beforeunload', () => {
+      codeReader?.reset();
+    });
+
   </script>
 
 </body>
+
 </html>
