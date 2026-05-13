@@ -106,45 +106,53 @@
   </div>
 
   <script>
-    let codeReader;
-    let lastResult = '';
+async function startScanner() {
 
-    async function startScanner() {
+  try {
 
-      const videoInputDevices =
-        await ZXing.BrowserMultiFormatReader.listVideoInputDevices();
+    codeReader = new ZXing.BrowserMultiFormatReader();
 
-      const selectedDeviceId = videoInputDevices[0].deviceId;
+    const devices =
+      await ZXing.BrowserMultiFormatReader.listVideoInputDevices();
 
-      codeReader = new ZXing.BrowserMultiFormatReader();
+    const backCamera =
+      devices.find(device =>
+        device.label.toLowerCase().includes('back')
+      );
 
-      codeReader.decodeFromVideoDevice(
-        selectedDeviceId,
-        'video',
-        (result, err) => {
+    const deviceId =
+      backCamera?.deviceId || devices[0].deviceId;
 
-          if (result) {
+    await codeReader.decodeFromVideoDevice(
+      deviceId,
+      'video',
+      (result, err) => {
 
-            const text = result.text;
+        if (result) {
 
-            if (text !== lastResult) {
+          const text = result.text;
 
-              lastResult = text;
+          if (text !== lastResult) {
 
-              document.getElementById('result').innerText = text;
+            lastResult = text;
 
-              navigator.vibrate?.(100);
+            document.getElementById('result').innerText = text;
 
-              console.log('Barcode:', text);
-            }
+            navigator.vibrate?.(100);
+
+            console.log(text);
           }
         }
-      );
-    }
+      }
+    );
 
-    window.addEventListener('beforeunload', () => {
-      codeReader?.reset();
-    });
+  } catch (error) {
+
+    alert('เปิดกล้องไม่ได้: ' + error);
+
+    console.error(error);
+  }
+}
   </script>
 
 </body>
