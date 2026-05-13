@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Mobile Barcode Scanner</title>
+
+  <script src="https://unpkg.com/@zxing/library@latest"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #111;
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #scanner-container {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      margin: auto;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #333;
+    }
+
+    video {
+      width: 100%;
+      height: auto;
+      background: black;
+    }
+
+    .scan-box {
+      position: absolute;
+      border: 3px solid #00ff88;
+      width: 70%;
+      height: 140px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 12px;
+      box-shadow: 0 0 20px #00ff88;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      background: #1d1d1d;
+      border-radius: 12px;
+      font-size: 24px;
+      word-break: break-all;
+    }
+
+    .label {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #00ff88;
+      color: black;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Barcode Scanner</h1>
+
+  <div id="scanner-container">
+    <video id="video" muted playsinline></video>
+    <div class="scan-box"></div>
+  </div>
+
+  <button onclick="startScanner()">
+    เริ่มสแกน
+  </button>
+
+  <div class="result">
+    <div class="label">Barcode Result</div>
+    <div id="result">ยังไม่มีข้อมูล</div>
+  </div>
+
+  <script>
+    let codeReader;
+    let lastResult = '';
+
+    async function startScanner() {
+
+      const videoInputDevices =
+        await ZXing.BrowserMultiFormatReader.listVideoInputDevices();
+
+      const selectedDeviceId = videoInputDevices[0].deviceId;
+
+      codeReader = new ZXing.BrowserMultiFormatReader();
+
+      codeReader.decodeFromVideoDevice(
+        selectedDeviceId,
+        'video',
+        (result, err) => {
+
+          if (result) {
+
+            const text = result.text;
+
+            if (text !== lastResult) {
+
+              lastResult = text;
+
+              document.getElementById('result').innerText = text;
+
+              navigator.vibrate?.(100);
+
+              console.log('Barcode:', text);
+            }
+          }
+        }
+      );
+    }
+
+    window.addEventListener('beforeunload', () => {
+      codeReader?.reset();
+    });
+  </script>
+
+</body>
+</html>
